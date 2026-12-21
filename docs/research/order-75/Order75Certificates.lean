@@ -2,46 +2,46 @@
 
 import Mathlib
 
-def order75Edge (u v : Fin 75) : ℕ :=
-  min u.val v.val * 75 + max u.val v.val
+def circulantEdgeCode {order : ℕ} (u v : Fin order) : ℕ :=
+  min u.val v.val * order + max u.val v.val
 
-def order75CycleEdges (vertices : List (Fin 75)) : List ℕ :=
+def circulantCycleEdges {order : ℕ} (vertices : List (Fin order)) : List ℕ :=
   (vertices.zip (vertices.drop 1 ++ vertices.take 1)).map
-    fun (u, v) => order75Edge u v
+    fun (u, v) => circulantEdgeCode u v
 
-def order75ExpectedEdges (jumps : List (Fin 75)) : List ℕ :=
-  (List.finRange 75).flatMap fun v => jumps.map fun j => order75Edge v (v + j)
+def circulantExpectedEdges {order : ℕ} (jumps : List (Fin order)) : List ℕ :=
+  (List.finRange order).flatMap fun v => jumps.map fun j => circulantEdgeCode v (v + j)
 
-def order75AllEdges (cycles : List (Fin 5 × List (Fin 75))) : List ℕ :=
-  cycles.flatMap fun (_, vertices) => order75CycleEdges vertices
+def circulantAllEdges {order : ℕ} (cycles : List (Fin 5 × List (Fin order))) : List ℕ :=
+  cycles.flatMap fun (_, vertices) => circulantCycleEdges vertices
 
-def order75CycleConstraints (cycles : List (Fin 5 × List (Fin 75))) : Prop :=
+def circulantCycleConstraints {order : ℕ} (cycles : List (Fin 5 × List (Fin order))) : Prop :=
   (∀ entry ∈ cycles, 4 ≤ entry.2.length ∧ entry.2.length % 2 = 0) ∧
   (∀ color : Fin 5,
     ((cycles.filter fun entry => entry.1 == color).flatMap Prod.snd).Nodup)
 
-instance (cycles : List (Fin 5 × List (Fin 75))) :
-    Decidable (order75CycleConstraints cycles) := by
-  unfold order75CycleConstraints
+instance {order : ℕ} (cycles : List (Fin 5 × List (Fin order))) :
+    Decidable (circulantCycleConstraints cycles) := by
+  unfold circulantCycleConstraints
   infer_instance
 
-def order75IsDecomposition (jumps : List (Fin 75))
-    (cycles : List (Fin 5 × List (Fin 75))) : Prop :=
-  order75CycleConstraints cycles ∧ (order75AllEdges cycles).Perm (order75ExpectedEdges jumps)
+def circulantIsDecomposition {order : ℕ} (jumps : List (Fin order))
+    (cycles : List (Fin 5 × List (Fin order))) : Prop :=
+  circulantCycleConstraints cycles ∧ (circulantAllEdges cycles).Perm (circulantExpectedEdges jumps)
 
-def order75Sorted (values : List ℕ) : List ℕ :=
+def circulantSorted (values : List ℕ) : List ℕ :=
   values.insertionSort (· ≤ ·)
 
-theorem order75Sorted_perm (values : List ℕ) : (order75Sorted values).Perm values :=
+theorem circulantSorted_perm (values : List ℕ) : (circulantSorted values).Perm values :=
   List.perm_insertionSort (· ≤ ·) values
 
-theorem order75_check {jumps : List (Fin 75)} {cycles : List (Fin 5 × List (Fin 75))}
-    (constraints : order75CycleConstraints cycles)
-    (edges : order75Sorted (order75AllEdges cycles) = order75Sorted (order75ExpectedEdges jumps)) :
-    order75IsDecomposition jumps cycles := by
-  refine ⟨constraints, (order75Sorted_perm _).symm.trans ?_⟩
+theorem circulant_check {order : ℕ} {jumps : List (Fin order)} {cycles : List (Fin 5 × List (Fin order))}
+    (constraints : circulantCycleConstraints cycles)
+    (edges : circulantSorted (circulantAllEdges cycles) = circulantSorted (circulantExpectedEdges jumps)) :
+    circulantIsDecomposition jumps cycles := by
+  refine ⟨constraints, (circulantSorted_perm _).symm.trans ?_⟩
   rw [edges]
-  exact order75Sorted_perm _
+  exact circulantSorted_perm _
 
 
 def order75Cycles1 : List (Fin 5 × List (Fin 75)) := [
@@ -68,8 +68,8 @@ def order75Cycles1 : List (Fin 5 × List (Fin 75)) := [
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 16000000 in
-theorem order75Certificate1 : order75IsDecomposition [3, 5, 15, 30] order75Cycles1 := by
-  apply order75_check <;> decide +kernel
+theorem order75Certificate1 : circulantIsDecomposition [3, 5, 15, 30] order75Cycles1 := by
+  apply circulant_check <;> decide +kernel
 
 #print axioms order75Certificate1
 
@@ -97,8 +97,8 @@ def order75Cycles2 : List (Fin 5 × List (Fin 75)) := [
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 16000000 in
-theorem order75Certificate2 : order75IsDecomposition [3, 10, 15, 30] order75Cycles2 := by
-  apply order75_check <;> decide +kernel
+theorem order75Certificate2 : circulantIsDecomposition [3, 10, 15, 30] order75Cycles2 := by
+  apply circulant_check <;> decide +kernel
 
 #print axioms order75Certificate2
 
@@ -122,8 +122,8 @@ def order75Cycles3 : List (Fin 5 × List (Fin 75)) := [
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 16000000 in
-theorem order75Certificate3 : order75IsDecomposition [3, 15, 25, 30] order75Cycles3 := by
-  apply order75_check <;> decide +kernel
+theorem order75Certificate3 : circulantIsDecomposition [3, 15, 25, 30] order75Cycles3 := by
+  apply circulant_check <;> decide +kernel
 
 #print axioms order75Certificate3
 
@@ -134,8 +134,8 @@ def order75PositiveStep (jump : ℕ) : ℕ :=
 def order75OrbitContains (representative target : List ℕ) : Bool :=
   (List.range 75).any fun u =>
     Nat.gcd u 75 == 1 &&
-      order75Sorted (representative.map fun j => order75PositiveStep (u * j)) ==
-        order75Sorted target
+      circulantSorted (representative.map fun j => order75PositiveStep (u * j)) ==
+        circulantSorted target
 
 def order75ResidualCase (a b : Fin 38) : Prop :=
   Nat.gcd a.val 15 = 3 → Nat.gcd b.val 15 = 5 →
